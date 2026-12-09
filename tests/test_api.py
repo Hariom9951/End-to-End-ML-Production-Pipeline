@@ -123,6 +123,10 @@ class TestHealthEndpoint:
         response = client.get("/health")
         assert response.status_code == 200
 
+    def test_health_head_returns_200(self, client):
+        response = client.head("/health")
+        assert response.status_code == 200
+
     def test_health_response_has_status_field(self, client):
         response = client.get("/health")
         body = response.json()
@@ -281,6 +285,10 @@ class TestDocs:
         assert response.status_code == 200
         assert "text/html" in response.headers["content-type"]
         assert "News Classifier" in response.text
+
+    def test_frontend_head_returns_200(self, client):
+        response = client.head("/")
+        assert response.status_code == 200
 
     def test_openapi_schema_accessible(self, client):
         response = client.get("/openapi.json")

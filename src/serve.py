@@ -17,6 +17,7 @@ Run:
 import json
 import logging
 import os
+import socket
 import time
 import yaml
 import joblib
@@ -25,6 +26,7 @@ import numpy as np
 from pathlib import Path
 from typing import List, Optional
 from contextlib import asynccontextmanager
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -50,18 +52,37 @@ MODEL_STATE = {
 # Model loading
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _is_mlflow_reachable(tracking_uri: str, timeout: float = 1.5) -> bool:
+    """Fast reachability check for HTTP(S) MLflow tracking servers."""
+    if not tracking_uri.startswith(("http://", "https://")):
+        return True
+    parsed = urlparse(tracking_uri)
+    host = parsed.hostname
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def _load_model():
     """Try MLflow Registry first, fall back to local pkl."""
-    import mlflow
-    import mlflow.sklearn
-
-    tracking_uri = PARAMS["mlflow"]["tracking_uri"]
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI", PARAMS["mlflow"]["tracking_uri"])
     model_name   = PARAMS["mlflow"]["registered_model_name"]
     stage        = PARAMS["serving"]["model_stage"]
 
-    mlflow.set_tracking_uri(tracking_uri)
-
     try:
+        if not _is_mlflow_reachable(tracking_uri):
+            raise ConnectionError(f"MLflow server unreachable at {tracking_uri}")
+
+        import mlflow
+        import mlflow.sklearn
+
+        mlflow.set_tracking_uri(tracking_uri)
+
         model_uri = f"models:/{model_name}/{stage}"
         pipeline  = mlflow.sklearn.load_model(model_uri)
 
@@ -178,7 +199,7 @@ class PredictResponse(BaseModel):
 FRONTEND_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 
 
-@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
 async def index():
     """Serve the interactive web UI."""
     if not FRONTEND_HTML.exists():
@@ -186,7 +207,7 @@ async def index():
     return HTMLResponse(content=FRONTEND_HTML.read_text(encoding="utf-8"))
 
 
-@app.get("/health", tags=["System"])
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["System"])
 async def health():
     """Simple health check."""
     pipeline = MODEL_STATE["pipeline"]
