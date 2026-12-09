@@ -100,11 +100,23 @@ def _load_model():
         })
         log.info(f"✅  Loaded local model: {pkls[-1]}")
 
-    # Infer label names
+    # Map numeric classes to human-readable label names
+    dataset = PARAMS.get("data", {}).get("dataset", "ag_news")
+    default_maps = {
+        "ag_news": {0: "World", 1: "Sports", 2: "Business", 3: "Sci/Tech"},
+        "truthlens": {0: "Real", 1: "Fake"},
+    }
+    label_map = default_maps.get(dataset, {})
+
     try:
-        MODEL_STATE["label_names"] = list(
-            MODEL_STATE["pipeline"].classes_.astype(str)
-        )
+        classes = MODEL_STATE["pipeline"].classes_
+        names = []
+        for cls in classes:
+            try:
+                names.append(label_map.get(int(cls), str(cls)))
+            except (TypeError, ValueError):
+                names.append(str(cls))
+        MODEL_STATE["label_names"] = names
     except Exception:
         MODEL_STATE["label_names"] = [str(i) for i in range(10)]
 
@@ -247,10 +259,12 @@ async def predict_batch(texts: List[str]):
 
     results = []
     for i, (label_id, proba) in enumerate(zip(labels, probas)):
+        idx = int(np.argmax(proba))
         results.append({
             "text"      : texts[i][:100] + "…" if len(texts[i]) > 100 else texts[i],
-            "label"     : MODEL_STATE["label_names"][int(label_id)],
-            "confidence": round(float(proba[int(label_id)]), 4),
+            "label"     : MODEL_STATE["label_names"][idx],
+            "label_id"  : int(label_id),
+            "confidence": round(float(proba[idx]), 4),
         })
 
     return {"predictions": results, "count": len(results), "latency_ms": round(latency, 2)}
