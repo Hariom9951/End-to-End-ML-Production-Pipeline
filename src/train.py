@@ -10,6 +10,7 @@ Run: python src/train.py
 
 import os
 import json
+import inspect
 import logging
 import yaml
 import joblib
@@ -213,13 +214,20 @@ def run_experiment(
         signature  = infer_signature(train["text"].head(5), pipeline.predict(train["text"].head(5)))
         input_ex   = train["text"].head(3).tolist()
 
-        mlflow.sklearn.log_model(
-            sk_model       = pipeline,
-            artifact_path  = "model",
-            signature      = signature,
-            input_example  = input_ex,
-            registered_model_name = None,  # we register the best one later
-        )
+        log_kwargs = {
+            "sk_model"             : pipeline,
+            "artifact_path"        : "model",
+            "signature"            : signature,
+            "input_example"        : input_ex,
+            "registered_model_name": None,  # we register the best one later
+        }
+        if "skops_trusted_types" in inspect.signature(mlflow.sklearn.log_model).parameters:
+            log_kwargs["skops_trusted_types"] = [
+                "sklearn.calibration._CalibratedClassifier",
+                "sklearn.calibration._SigmoidCalibration",
+            ]
+
+        mlflow.sklearn.log_model(**log_kwargs)
 
         # ── Save locally too ──────────────────────────────────────────────────
         model_dir = ROOT / "models"
