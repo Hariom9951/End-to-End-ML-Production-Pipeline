@@ -11,7 +11,7 @@ Reproducible experiments · Automated CI/CD · Containerized serving · Live dri
 <br/>
 
 [![CI/CD](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/actions/workflows/ci.yml)
-[![Docker](https://img.shields.io/docker/v/hariom9951/mlops-news-classifier?label=DockerHub&logo=docker&color=2496ED)](https://hub.docker.com/r/hariom9951/mlops-news-classifier)
+[![Container](https://img.shields.io/badge/GHCR-mlops--news--classifier-2496ED?logo=docker&logoColor=white)](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/pkgs/container/mlops-news-classifier)
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.x-F7931E?logo=scikitlearn&logoColor=white)
 ![MLflow](https://img.shields.io/badge/MLflow-3.x-0194E2?logo=mlflow&logoColor=white)
@@ -159,7 +159,7 @@ push to main
     │
     ├─► Job 3: Build & Push Docker    (~5m 10s)
     │         Multi-stage build for linux/amd64
-    │         Pushed to DockerHub as :latest
+    │         Pushed to GHCR as :latest
     │         Trivy security scan
     │
     └─► Job 4: Pipeline Summary       (~4s)
@@ -472,23 +472,16 @@ The production image uses a multi-stage build: a `builder` layer installs depend
 
 ```bash
 # Pull latest image
-docker pull hariom9951/mlops-news-classifier:latest
+docker pull ghcr.io/hariom9951/mlops-news-classifier:latest
 
 # Run the API (falls back to local .pkl if MLflow is unavailable)
-docker run -p 8000:8000 hariom9951/mlops-news-classifier:latest
+docker run -p 8000:8000 ghcr.io/hariom9951/mlops-news-classifier:latest
 
 # Full stack
 docker-compose up
 ```
 
-A fresh image is built and pushed to DockerHub on every successful push to `main`.
-
-### Required GitHub secrets
-
-| Secret | Description |
-|---|---|
-| `DOCKERHUB_USERNAME` | DockerHub username |
-| `DOCKERHUB_TOKEN` | DockerHub access token (`Account Settings → Security → New Access Token`) |
+A fresh image is built and pushed to GitHub Container Registry (`ghcr.io`) on every successful `main`-branch build using the built-in `GITHUB_TOKEN` (`packages: write` permission — no manual registry secrets required).
 
 ---
 
@@ -505,7 +498,7 @@ A fresh image is built and pushed to DockerHub on every successful push to `main
 | Testing | Pytest + httpx | 71 tests across data, model, and API layers |
 | CI/CD | GitHub Actions | 4-job automated pipeline |
 | Containerisation | Docker (multi-stage) + docker-compose | Reproducible builds, local orchestration |
-| Registry | DockerHub | Public image distribution |
+| Registry | GitHub Container Registry (`ghcr.io`) | Container image distribution |
 
 ---
 
@@ -567,6 +560,6 @@ MIT — see [LICENSE](LICENSE) for details.
 
 <div align="center">
 
-Built by [Hariom9951](https://github.com/Hariom9951) · [GitHub](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline) · [DockerHub](https://hub.docker.com/r/hariom9951/mlops-news-classifier)
+Built by [Hariom9951](https://github.com/Hariom9951) · [GitHub](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline) · [GHCR](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/pkgs/container/mlops-news-classifier)
 
 </div>
