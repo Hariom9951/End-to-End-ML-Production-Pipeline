@@ -276,6 +276,12 @@ class TestBatchPredictEndpoint:
 # ──────────────────────────────────────────────────────────────────────────────
 
 class TestDocs:
+    def test_frontend_accessible(self, client):
+        response = client.get("/")
+        assert response.status_code == 200
+        assert "text/html" in response.headers["content-type"]
+        assert "News Classifier" in response.text
+
     def test_openapi_schema_accessible(self, client):
         response = client.get("/openapi.json")
         assert response.status_code == 200

@@ -27,7 +27,7 @@ from typing import List, Optional
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, field_validator
 
@@ -174,6 +174,17 @@ class PredictResponse(BaseModel):
 # ──────────────────────────────────────────────────────────────────────────────
 # Endpoints
 # ──────────────────────────────────────────────────────────────────────────────
+
+FRONTEND_HTML = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def index():
+    """Serve the interactive web UI."""
+    if not FRONTEND_HTML.exists():
+        raise HTTPException(status_code=404, detail="Frontend not found")
+    return HTMLResponse(content=FRONTEND_HTML.read_text(encoding="utf-8"))
+
 
 @app.get("/health", tags=["System"])
 async def health():

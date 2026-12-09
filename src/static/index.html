@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>News Classifier — End-to-End ML Production Pipeline</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-elev: #111827;
+      --card: #151e2e;
+      --card-hover: #1a2538;
+      --border: #243044;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --red: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top right, rgba(59, 130, 246, 0.12), transparent 42%),
+                  radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .status-pill.offline {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .nav-link {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-elev);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .nav-link:hover {
+      border-color: var(--accent);
+      background: var(--card);
+    }
+
+    /* Metrics strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-top: 4px;
+      color: #e5e7eb;
+    }
+
+    /* Main Panel */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .hidden { display: none !important; }
+
+    .section-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #d1d5db;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sample-chip {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: #d1d5db;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .sample-chip:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+      color: #fff;
+    }
+
+    textarea {
+      width: 100%;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 14px;
+      resize: vertical;
+      min-height: 112px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--bg-elev);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { color: var(--text); border-color: #4b5563; }
+
+    /* Error Box */
+    .error-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 0.88rem;
+    }
+
+    /* Single Result */
+    .result-box {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .category-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .cat-World { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .cat-Sports { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .cat-Business { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .cat-SciTech { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.4); }
+    .cat-Default { background: rgba(6, 182, 212, 0.18); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.4); }
+
+    .result-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 95px 1fr 64px;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.86rem;
+    }
+
+    .prob-name { font-weight: 600; color: #e5e7eb; }
+
+    .prob-track {
+      height: 10px;
+      background: #1f2937;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+      transition: width 0.35s ease;
+    }
+
+    .prob-pct {
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      color: #d1d5db;
+    }
+
+    /* Batch table */
+    .table-wrap {
+      margin-top: 20px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: var(--bg-elev);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    /* Footer */
+    .footer {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .stack-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .stack-pill {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>News Classifier <span style="font-size:0.85rem;color:#60a5fa;font-weight:600;">MLOps Pipeline</span></h1>
+        <p>Multi-class news topic inference powered by TF-IDF + Calibrated SVM, tracked via MLflow &amp; served with FastAPI.</p>
+      </div>
+      <div class="top-actions">
+        <span id="status-pill" class="status-pill"><span class="dot"></span><span id="status-text">Checking API…</span></span>
+        <a class="nav-link" href="/docs" target="_blank" rel="noopener">API Docs</a>
+        <a class="nav-link" href="https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </header>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Registered Model</div>
+        <div class="metric-value" id="meta-name">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Loaded Version</div>
+        <div class="metric-value" id="meta-version">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Test / Val Accuracy</div>
+        <div class="metric-value" id="meta-accuracy">—</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Categories</div>
+        <div class="metric-value" id="meta-classes">World · Sports · Business · Sci/Tech</div>
+      </div>
+    </section>
+
+    <main class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-single-btn" type="button">Single Article</button>
+        <button class="tab-btn" id="tab-batch-btn" type="button">Batch Inference</button>
+      </div>
+
+      <!-- Single Inference View -->
+      <div id="view-single">
+        <span class="section-label">Try a sample headline or paste your own news text:</span>
+        <div class="samples">
+          <button class="sample-chip" type="button" data-text="Federal Reserve holds interest rates steady as inflation cools and tech stocks rally.">Business</button>
+          <button class="sample-chip" type="button" data-text="Manchester City secures dramatic late victory to reach the Champions League final.">Sports</button>
+          <button class="sample-chip" type="button" data-text="Astronomers detect water vapor in the atmosphere of an Earth-sized exoplanet using the Webb telescope.">Sci/Tech</button>
+          <button class="sample-chip" type="button" data-text="World leaders meet at the UN climate summit in Geneva to finalize emissions agreements.">World</button>
+        </div>
+
+        <textarea id="single-input" placeholder="Paste a news headline or paragraph here…">Federal Reserve holds interest rates steady as inflation cools and tech stocks rally.</textarea>
+
+        <div class="controls">
+          <span class="hint">Tip: Press <strong>Ctrl + Enter</strong> to classify</span>
+          <div class="btn-row">
+            <button class="btn-secondary" id="clear-single" type="button">Clear</button>
+            <button class="btn-primary" id="predict-btn" type="button">Classify Article</button>
+          </div>
+        </div>
+
+        <div id="single-error" class="error-box hidden"></div>
+
+        <div id="single-result" class="result-box hidden">
+          <div class="result-header">
+            <span id="pred-badge" class="category-badge cat-Default">—</span>
+            <span id="pred-meta" class="result-meta">—</span>
+          </div>
+          <div id="prob-list" class="prob-list"></div>
+        </div>
+      </div>
+
+      <!-- Batch Inference View -->
+      <div id="view-batch" class="hidden">
+        <label class="section-label" for="batch-input">Enter one news headline per line (max 100):</label>
+        <textarea id="batch-input" rows="6">Central bank raises interest rates amid inflation concerns
+Manchester United wins thriller in Champions League
+Scientists discover breakthrough quantum error correction method
+UN Security Council convenes emergency diplomatic talks</textarea>
+
+        <div class="controls">
+          <span class="hint">Calls <code>POST /predict/batch</code></span>
+          <div class="btn-row">
+            <button class="btn-secondary" id="clear-batch" type="button">Clear</button>
+            <button class="btn-primary" id="batch-btn" type="button">Run Batch Inference</button>
+          </div>
+        </div>
+
+        <div id="batch-error" class="error-box hidden"></div>
+
+        <div id="batch-result" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
+            <span class="section-label" style="margin:0;">Batch Predictions</span>
+            <span id="batch-meta" class="result-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Headline / Text</th>
+                  <th>Predicted Category</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="stack-pills">
+        <span class="stack-pill">scikit-learn</span>
+        <span class="stack-pill">MLflow</span>
+        <span class="stack-pill">DVC</span>
+        <span class="stack-pill">FastAPI</span>
+        <span class="stack-pill">Evidently AI</span>
+        <span class="stack-pill">Docker</span>
+        <span class="stack-pill">GitHub Actions</span>
+      </div>
+      <span>Built by <a href="https://github.com/Hariom9951" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:none;">Hariom9951</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const categoryClass = (label) => {
+      if (label === 'World') return 'cat-World';
+      if (label === 'Sports') return 'cat-Sports';
+      if (label === 'Business') return 'cat-Business';
+      if (label === 'Sci/Tech') return 'cat-SciTech';
+      return 'cat-Default';
+    };
+
+    const escapeHtml = (str) =>
+      String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+
+    async function loadSystemInfo() {
+      const pill = document.getElementById('status-pill');
+      const statusText = document.getElementById('status-text');
+      try {
+        const [healthRes, infoRes] = await Promise.all([
+          fetch('/health'),
+          fetch('/model/info')
+        ]);
+        const health = await healthRes.json();
+        if (health.status === 'healthy') {
+          pill.classList.remove('offline');
+          statusText.textContent = 'Model Online';
+        } else {
+          pill.classList.add('offline');
+          statusText.textContent = 'Model Not Loaded';
+        }
+        if (infoRes.ok) {
+          const info = await infoRes.json();
+          document.getElementById('meta-name').textContent = info.model_name || 'news_classifier';
+          document.getElementById('meta-version').textContent = info.model_version ? `v${info.model_version}` : 'local';
+          const acc = info.metrics?.test_accuracy ?? info.metrics?.val_accuracy;
+          document.getElementById('meta-accuracy').textContent = acc ? `${(acc * 100).toFixed(2)}%` : 'Local Fallback';
+          if (Array.isArray(info.label_names) && info.label_names.length) {
+            document.getElementById('meta-classes').textContent = info.label_names.join(' · ');
+          }
+        }
+      } catch (err) {
+        pill.classList.add('offline');
+        statusText.textContent = 'API Unreachable';
+      }
+    }
+
+    // Tabs
+    const tabSingleBtn = document.getElementById('tab-single-btn');
+    const tabBatchBtn = document.getElementById('tab-batch-btn');
+    const viewSingle = document.getElementById('view-single');
+    const viewBatch = document.getElementById('view-batch');
+
+    tabSingleBtn.addEventListener('click', () => {
+      tabSingleBtn.classList.add('active');
+      tabBatchBtn.classList.remove('active');
+      viewSingle.classList.remove('hidden');
+      viewBatch.classList.add('hidden');
+    });
+
+    tabBatchBtn.addEventListener('click', () => {
+      tabBatchBtn.classList.add('active');
+      tabSingleBtn.classList.remove('active');
+      viewBatch.classList.remove('hidden');
+      viewSingle.classList.add('hidden');
+    });
+
+    // Sample chips
+    document.querySelectorAll('.sample-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.getElementById('single-input').value = chip.dataset.text;
+        runSinglePredict();
+      });
+    });
+
+    document.getElementById('clear-single').addEventListener('click', () => {
+      document.getElementById('single-input').value = '';
+      document.getElementById('single-result').classList.add('hidden');
+      document.getElementById('single-error').classList.add('hidden');
+    });
+
+    document.getElementById('clear-batch').addEventListener('click', () => {
+      document.getElementById('batch-input').value = '';
+      document.getElementById('batch-result').classList.add('hidden');
+      document.getElementById('batch-error').classList.add('hidden');
+    });
+
+    async function runSinglePredict() {
+      const btn = document.getElementById('predict-btn');
+      const errBox = document.getElementById('single-error');
+      const resBox = document.getElementById('single-result');
+      const text = document.getElementById('single-input').value.trim();
+
+      errBox.classList.add('hidden');
+      if (!text) {
+        errBox.textContent = 'Please enter some news text to classify.';
+        errBox.classList.remove('hidden');
+        resBox.classList.add('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Classifying…';
+      try {
+        const res = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, top_k: 4 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Prediction failed');
+
+        const badge = document.getElementById('pred-badge');
+        badge.className = `category-badge ${categoryClass(data.label)}`;
+        badge.textContent = `${data.label} (${(data.confidence * 100).toFixed(1)}%)`;
+
+        document.getElementById('pred-meta').textContent =
+          `latency: ${data.latency_ms} ms · model: ${data.model_version}`;
+
+        const probList = document.getElementById('prob-list');
+        probList.innerHTML = (data.top_predictions || []).map((item) => {
+          const pct = (item.probability * 100).toFixed(1);
+          return `
+            <div class="prob-row">
+              <span class="prob-name">${escapeHtml(item.label)}</span>
+              <div class="prob-track"><div class="prob-fill" style="width:${pct}%"></div></div>
+              <span class="prob-pct">${pct}%</span>
+            </div>
+          `;
+        }).join('');
+
+        resBox.classList.remove('hidden');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+        resBox.classList.add('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Classify Article';
+      }
+    }
+
+    async function runBatchPredict() {
+      const btn = document.getElementById('batch-btn');
+      const errBox = document.getElementById('batch-error');
+      const resBox = document.getElementById('batch-result');
+      const lines = document.getElementById('batch-input').value
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      errBox.classList.add('hidden');
+      if (!lines.length) {
+        errBox.textContent = 'Please enter at least one line of text.';
+        errBox.classList.remove('hidden');
+        resBox.classList.add('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Running…';
+      try {
+        const res = await fetch('/predict/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(lines)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Batch prediction failed');
+
+        document.getElementById('batch-meta').textContent =
+          `${data.count} items · ${data.latency_ms} ms`;
+
+        document.getElementById('batch-tbody').innerHTML = (data.predictions || []).map((row) => `
+          <tr>
+            <td>${escapeHtml(row.text)}</td>
+            <td><span class="category-badge ${categoryClass(row.label)}" style="font-size:0.8rem;padding:3px 10px;">${escapeHtml(row.label)}</span></td>
+            <td style="font-family:'JetBrains Mono',monospace;">${(row.confidence * 100).toFixed(1)}%</td>
+          </tr>
+        `).join('');
+
+        resBox.classList.remove('hidden');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+        resBox.classList.add('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Batch Inference';
+      }
+    }
+
+    document.getElementById('predict-btn').addEventListener('click', runSinglePredict);
+    document.getElementById('batch-btn').addEventListener('click', runBatchPredict);
+    document.getElementById('single-input').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSinglePredict();
+    });
+
+    loadSystemInfo();
+  </script>
+</body>
+</html>
