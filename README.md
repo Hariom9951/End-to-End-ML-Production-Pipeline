@@ -11,6 +11,7 @@ Reproducible experiments · Automated CI/CD · Containerized serving · Live dri
 <br/>
 
 [![CI/CD](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-46E3B7?logo=render&logoColor=white)](https://mlops-news-classifier.onrender.com)
 [![Container](https://img.shields.io/badge/GHCR-mlops--news--classifier-2496ED?logo=docker&logoColor=white)](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/pkgs/container/mlops-news-classifier)
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.x-F7931E?logo=scikitlearn&logoColor=white)
@@ -20,11 +21,20 @@ Reproducible experiments · Automated CI/CD · Containerized serving · Live dri
 
 <br/>
 
-[Overview](#-overview) · [Architecture](#-architecture) · [Pipeline Stages](#-pipeline-stages) · [Quick Start](#-quick-start) · [API Reference](#-api-reference) · [Results](#-results) · [Configuration](#-configuration) · [Extending](#-extending-the-pipeline)
+[Live Demo](#-live-demo) · [Overview](#-overview) · [Architecture](#-architecture) · [Pipeline Stages](#-pipeline-stages) · [Quick Start](#-quick-start) · [API Reference](#-api-reference) · [Results](#-results) · [Configuration](#-configuration) · [Extending](#-extending-the-pipeline)
 
 <br/>
 
 </div>
+
+---
+
+## Live Demo
+
+- **Web UI:** [https://mlops-news-classifier.onrender.com](https://mlops-news-classifier.onrender.com)
+- **Interactive API Docs (Swagger):** [https://mlops-news-classifier.onrender.com/docs](https://mlops-news-classifier.onrender.com/docs)
+
+> **Note:** Hosted on Render's free tier — if the service has been idle, the first request may take ~30–50 seconds to wake up.
 
 ---
 
@@ -560,6 +570,6 @@ MIT — see [LICENSE](LICENSE) for details.
 
 <div align="center">
 
-Built by [Hariom9951](https://github.com/Hariom9951) · [GitHub](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline) · [GHCR](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/pkgs/container/mlops-news-classifier)
+Built by [Hariom9951](https://github.com/Hariom9951) · [Live Demo](https://mlops-news-classifier.onrender.com) · [GitHub](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline) · [GHCR](https://github.com/Hariom9951/End-to-End-ML-Production-Pipeline/pkgs/container/mlops-news-classifier)
 
 </div>
